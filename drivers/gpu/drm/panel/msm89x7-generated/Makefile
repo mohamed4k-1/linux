@@ -1,3 +1,7 @@
+obj-$(CONFIG_DRM_PANEL_LENOVO_KARATEP_HX8399C_TM) += panel-lenovo-karatep-hx8399c-tm.o
+obj-$(CONFIG_DRM_PANEL_LENOVO_KARATEP_HX8399C_YAS) += panel-lenovo-karatep-hx8399c-yas.o
+obj-$(CONFIG_DRM_PANEL_LENOVO_KARATEP_ILI7807D_DJN) += panel-lenovo-karatep-ili7807d-djn.o
+obj-$(CONFIG_DRM_PANEL_LENOVO_KARATEP_NT35596_TM) += panel-lenovo-karatep-nt35596-tm.o
 obj-$(CONFIG_DRM_PANEL_LENOVO_TBX304X_JD9364_BOE) += panel-lenovo-tbx304x-jd9364-boe.o
 obj-$(CONFIG_DRM_PANEL_LENOVO_TBX304X_NT35521S_BOE) += panel-lenovo-tbx304x-nt35521s-boe.o
 obj-$(CONFIG_DRM_PANEL_LENOVO_TBX304X_NT35521S) += panel-lenovo-tbx304x-nt35521s.o

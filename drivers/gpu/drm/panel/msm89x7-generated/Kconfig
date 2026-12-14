@@ -5,6 +5,22 @@ menu "MSM89x7 panel drivers generated with linux-mdss-dsi-panel-driver-generator
 config DRM_PANEL_MSM89X7_GENERATED
 	tristate "Select all generated MSM89X7 panel drivers by default"
 
+config DRM_PANEL_LENOVO_KARATEP_HX8399C_TM
+	tristate "Lenovo KARATEP HX8399C TM"
+	default DRM_PANEL_MSM89X7_GENERATED
+
+config DRM_PANEL_LENOVO_KARATEP_HX8399C_YAS
+	tristate "Lenovo KARATEP HX8399C YAS"
+	default DRM_PANEL_MSM89X7_GENERATED
+
+config DRM_PANEL_LENOVO_KARATEP_ILI7807D_DJN
+	tristate "Lenovo KARATEP ILI7807D DJN"
+	default DRM_PANEL_MSM89X7_GENERATED
+
+config DRM_PANEL_LENOVO_KARATEP_NT35596_TM
+	tristate "Lenovo KARATEP NT35596 TM"
+	default DRM_PANEL_MSM89X7_GENERATED
+
 config DRM_PANEL_LENOVO_TBX304X_JD9364_BOE
 	tristate "Lenovo TBX304X JD9364 BOE"
 	default DRM_PANEL_MSM89X7_GENERATED
