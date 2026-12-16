@@ -17,6 +17,7 @@
 #include "msm8937-qdsp6.dtsi"
 
 /delete-node/ &qseecom_mem;
+/delete-node/ &adsp_mem;
 
 / {
 	model = "Lenovo K6 Note (karatep)";
@@ -88,6 +89,12 @@
 			no-map;
 		};
 
+		/* Downstream k6_4.9 places ADSP firmware at fixed 0x8b800000..0x8c8fffff */
+		adsp_mem: adsp@8b800000 {
+			reg = <0x0 0x8b800000 0x0 0x1100000>;
+			no-map;
+		};
+
 		framebuffer_mem: memory@90001000 {
 			reg = <0x0 0x90001000 0x0 (1080 * 1920 * 3)>;
 			no-map;
@@ -105,10 +112,6 @@
 };
 
 &adsp {
-	status = "okay";
-};
-
-&adsp_mem {
 	status = "okay";
 };
 
