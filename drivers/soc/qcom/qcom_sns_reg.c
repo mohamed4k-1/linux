@@ -425,7 +425,10 @@ static int qcom_sns_reg_load_firmware(struct auxiliary_device *auxdev)
 		if (!fwname[i])
 			continue;
 
-		ret = request_firmware(&__qcom_sns_reg_data->fw, fwname[i], &auxdev->dev);
+		/* Avoid blocking ueventd with a 60s sysfs fallback on optional board overrides. */
+		ret = (i == 0 && fwname[1] != NULL)
+			? request_firmware_direct(&__qcom_sns_reg_data->fw, fwname[i], &auxdev->dev)
+			: request_firmware(&__qcom_sns_reg_data->fw, fwname[i], &auxdev->dev);
 		if (ret == 0) {
 			if (i > 0)
 				dev_info(&auxdev->dev, "firmware loaded, error above can be ignored.\n");
