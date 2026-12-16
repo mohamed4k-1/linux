@@ -6,6 +6,7 @@
 #include <dt-bindings/clock/qcom,dsi-phy-28nm.h>
 #include <dt-bindings/clock/qcom,gcc-msm8917.h>
 #include <dt-bindings/clock/qcom,rpmcc.h>
+#include <dt-bindings/interconnect/qcom,msm8937.h>
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 #include <dt-bindings/power/qcom-rpmpd.h>
 #include <dt-bindings/thermal/thermal.h>
@@ -44,6 +45,7 @@
 			enable-method = "psci";
 			clocks = <&apcs0>;
 			operating-points-v2 = <&cpu_opp_table_c0>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			next-level-cache = <&l2_0>;
 			#cooling-cells = <2>;
 
@@ -62,6 +64,7 @@
 			enable-method = "psci";
 			clocks = <&apcs0>;
 			operating-points-v2 = <&cpu_opp_table_c0>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			next-level-cache = <&l2_0>;
 			#cooling-cells = <2>;
 		};
@@ -73,6 +76,7 @@
 			enable-method = "psci";
 			clocks = <&apcs0>;
 			operating-points-v2 = <&cpu_opp_table_c0>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			next-level-cache = <&l2_0>;
 			#cooling-cells = <2>;
 		};
@@ -84,6 +88,7 @@
 			enable-method = "psci";
 			clocks = <&apcs0>;
 			operating-points-v2 = <&cpu_opp_table_c0>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			next-level-cache = <&l2_0>;
 			#cooling-cells = <2>;
 		};
@@ -96,6 +101,7 @@
 			enable-method = "psci";
 			clocks = <&apcs1>;
 			operating-points-v2 = <&cpu_opp_table_c1>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			#cooling-cells = <2>;
 			power-domains = <&cpu_pd0>;
 			power-domain-names = "psci";
@@ -116,6 +122,7 @@
 			enable-method = "psci";
 			clocks = <&apcs1>;
 			operating-points-v2 = <&cpu_opp_table_c1>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			#cooling-cells = <2>;
 			power-domains = <&cpu_pd1>;
 			power-domain-names = "psci";
@@ -129,6 +136,7 @@
 			enable-method = "psci";
 			clocks = <&apcs1>;
 			operating-points-v2 = <&cpu_opp_table_c1>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			#cooling-cells = <2>;
 			power-domains = <&cpu_pd2>;
 			power-domain-names = "psci";
@@ -142,6 +150,7 @@
 			enable-method = "psci";
 			clocks = <&apcs1>;
 			operating-points-v2 = <&cpu_opp_table_c1>;
+			interconnects = <&bimc MAS_APPS_PROC &bimc SLV_EBI>;
 			#cooling-cells = <2>;
 			power-domains = <&cpu_pd3>;
 			power-domain-names = "psci";
@@ -351,18 +360,22 @@
 
 		opp-768000000 {
 			opp-hz = /bits/ 64 <768000000>;
+			opp-peak-kBps = <1600000>;
 		};
 
 		opp-902400000 {
 			opp-hz = /bits/ 64 <902400000>;
+			opp-peak-kBps = <2400000>;
 		};
 
 		opp-998400000 {
 			opp-hz = /bits/ 64 <998400000>;
+			opp-peak-kBps = <3200000>;
 		};
 
 		opp-1094400000 {
 			opp-hz = /bits/ 64 <1094400000>;
+			opp-peak-kBps = <4256000>;
 		};
 	};
 
@@ -372,26 +385,32 @@
 
 		opp-960000000 {
 			opp-hz = /bits/ 64 <960000000>;
+			opp-peak-kBps = <2400000>;
 		};
 
 		opp-1094400000 {
 			opp-hz = /bits/ 64 <1094400000>;
+			opp-peak-kBps = <3200000>;
 		};
 
 		opp-1209600000 {
 			opp-hz = /bits/ 64 <1209600000>;
+			opp-peak-kBps = <4256000>;
 		};
 
 		opp-1248000000 {
 			opp-hz = /bits/ 64 <1248000000>;
+			opp-peak-kBps = <5328000>;
 		};
 
 		opp-1344000000 {
 			opp-hz = /bits/ 64 <1344000000>;
+			opp-peak-kBps = <6400000>;
 		};
 
 		opp-1401600000 {
 			opp-hz = /bits/ 64 <1401600000>;
+			opp-peak-kBps = <6400000>;
 		};
 	};
 
@@ -776,6 +795,12 @@
 			clock-names = "core";
 		};
 
+		bimc: interconnect@400000 {
+			compatible = "qcom,msm8937-bimc";
+			reg = <0x00400000 0x62000>;
+			#interconnect-cells = <1>;
+		};
+
 		tsens: thermal-sensor@4a9000 {
 			compatible = "qcom,msm8937-tsens", "qcom,tsens-v1";
 			reg = <0x004a9000 0x1000>,
@@ -815,6 +840,23 @@
 		restart@4ab000 {
 			compatible = "qcom,pshold";
 			reg = <0x004ab000 0x4>;
+		};
+
+		pcnoc: interconnect@500000 {
+			compatible = "qcom,msm8937-pcnoc";
+			reg = <0x00500000 0x14000>;
+			#interconnect-cells = <1>;
+		};
+
+		snoc: interconnect@580000 {
+			compatible = "qcom,msm8937-snoc";
+			reg = <0x00580000 0x17000>;
+			#interconnect-cells = <1>;
+
+			snoc_mm: interconnect-snoc {
+				compatible = "qcom,msm8937-snoc-mm";
+				#interconnect-cells = <1>;
+			};
 		};
 
 		tlmm: pinctrl@1000000 {
@@ -1225,6 +1267,8 @@
 					      "vsync";
 
 				iommus = <&apps_iommu 0x15>;
+				interconnects = <&snoc_mm MAS_MDP &bimc SLV_EBI>;
+				interconnect-names = "mdp0-mem";
 
 				ports {
 					#address-cells = <1>;
@@ -1574,6 +1618,9 @@
 			clock-names = "core", "iface", "bus", "vcodec0_core";
 			interrupts = <GIC_SPI 44 IRQ_TYPE_LEVEL_HIGH>;
 			iommus = <&apps_iommu 0x16>;
+			interconnects = <&snoc_mm MAS_VENUS &bimc SLV_EBI>,
+					<&bimc MAS_APPS_PROC &pcnoc SLV_VENUS_CFG>;
+			interconnect-names = "video-mem", "cpu-cfg";
 			memory-region = <&venus_mem>;
 			power-domains = <&gcc VENUS_GDSC>, <&gcc VENUS_CORE0_GDSC>;
 			power-domain-names = "venus", "vcodec0";
@@ -1629,6 +1676,7 @@
 				      "alwayson";
 			operating-points-v2 = <&gpu_opp_table>;
 			power-domains = <&gcc OXILI_GX_GDSC>;
+			interconnects = <&bimc MAS_OXILI &bimc SLV_EBI>;
 
 			iommus = <&adreno_smmu 0>;
 
@@ -1639,36 +1687,42 @@
 
 				opp-19200000 {
 					opp-hz = /bits/ 64 <19200000>;
+					opp-peak-kBps = <153600>;
 					opp-supported-hw = <0xff>;
 					required-opps = <&rpmpd_opp_min_svs>;
 				};
 
 				opp-216000000 {
 					opp-hz = /bits/ 64 <216000000>;
+					opp-peak-kBps = <1728000>;
 					opp-supported-hw = <0xff>;
 					required-opps = <&rpmpd_opp_svs>;
 				};
 
 				opp-300000000 {
 					opp-hz = /bits/ 64 <300000000>;
+					opp-peak-kBps = <2400000>;
 					opp-supported-hw = <0xff>;
 					required-opps = <&rpmpd_opp_svs_plus>;
 				};
 
 				opp-375000000 {
 					opp-hz = /bits/ 64 <375000000>;
+					opp-peak-kBps = <3200000>;
 					opp-supported-hw = <0xff>;
 					required-opps = <&rpmpd_opp_nom>;
 				};
 
 				opp-400000000 {
 					opp-hz = /bits/ 64 <400000000>;
+					opp-peak-kBps = <4256000>;
 					opp-supported-hw = <0xff>;
 					required-opps = <&rpmpd_opp_nom_plus>;
 				};
 
 				opp-450000000 {
 					opp-hz = /bits/ 64 <450000000>;
+					opp-peak-kBps = <6400000>;
 					opp-supported-hw = <0xff>;
 					required-opps = <&rpmpd_opp_turbo>;
 				};

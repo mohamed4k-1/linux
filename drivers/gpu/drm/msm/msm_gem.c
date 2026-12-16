@@ -52,20 +52,14 @@ static void put_iova_spaces(struct drm_gem_object *obj, struct drm_gpuvm *vm,
 static void msm_gem_close(struct drm_gem_object *obj, struct drm_file *file)
 {
 	struct msm_context *ctx = file->driver_priv;
+	struct msm_drm_private *priv = obj->dev->dev_private;
+	struct drm_gpuvm *vm = ctx->vm;
 	struct drm_exec exec;
 	int refcount;
 
 	update_ctx_mem(file, -obj->size);
 	msm_gem_vma_put(obj);
 	refcount = atomic_dec_return(&to_msm_bo(obj)->handle_count);
-
-	/*
-	 * If VM isn't created yet, nothing to cleanup.  And in fact calling
-	 * put_iova_spaces() with vm=NULL would be bad, in that it will tear-
-	 * down the mappings of shared buffers in other contexts.
-	 */
-	if (!ctx->vm)
-		return;
 
 	/*
 	 * VM_BIND does not depend on implicit teardown of VMAs on handle
@@ -75,8 +69,22 @@ static void msm_gem_close(struct drm_gem_object *obj, struct drm_file *file)
 	if (msm_context_is_vmbind(ctx))
 		return;
 
-	if (!to_msm_vm(ctx->vm)->pid && refcount > 0)
+	/*
+	 * For legacy shared GPU VMs (!vm->pid), drm_gpuvm_bo holds a reference
+	 * to obj until the VMA is closed. If the last handle is closed from a
+	 * context whose ctx->vm was never initialized (e.g. KMS-only or
+	 * prime allocator/importer fd), still tear down the shared GPU VMA
+	 * once handle_count reaches 0.
+	 */
+	if (!vm) {
+		if (!priv->gpu || !priv->gpu->vm || to_msm_vm(priv->gpu->vm)->pid)
+			return;
+		if (refcount > 0 || list_empty(&obj->gpuva.list))
+			return;
+		vm = priv->gpu->vm;
+	} else if (!to_msm_vm(vm)->pid && refcount > 0) {
 		return;
+	}
 
 	/*
 	 * TODO we might need to kick this to a queue to avoid blocking
@@ -85,8 +93,8 @@ static void msm_gem_close(struct drm_gem_object *obj, struct drm_file *file)
 	dma_resv_wait_timeout(obj->resv, DMA_RESV_USAGE_BOOKKEEP, false,
 			      MAX_SCHEDULE_TIMEOUT);
 
-	msm_gem_lock_vm_and_obj(&exec, obj, ctx->vm);
-	put_iova_spaces(obj, ctx->vm, true, "close");
+	msm_gem_lock_vm_and_obj(&exec, obj, vm);
+	put_iova_spaces(obj, vm, true, "close");
 	drm_exec_fini(&exec);     /* drop locks */
 }
 
