@@ -8,6 +8,7 @@
 #include <linux/interconnect.h>
 #include <linux/iopoll.h>
 #include <linux/kernel.h>
+#include <linux/of.h>
 #include <linux/pm_domain.h>
 #include <linux/pm_opp.h>
 #include <linux/pm_runtime.h>
@@ -343,6 +344,25 @@ static int core_get_v1(struct venus_core *core)
 	if (ret)
 		return ret;
 
+	if (res->opp_pmdomain &&
+	    of_property_match_string(dev->of_node, "power-domain-names",
+				     res->opp_pmdomain[0]) >= 0) {
+		struct dev_pm_domain_attach_data opp_pd_data = {
+			.pd_names = res->opp_pmdomain,
+			.num_pd_names = 1,
+			.pd_flags = PD_FLAG_DEV_LINK_ON | PD_FLAG_REQUIRED_OPP,
+		};
+
+		ret = devm_pm_domain_attach_list(dev, &opp_pd_data,
+						 &core->opp_pmdomain);
+		if (ret < 0)
+			return ret;
+
+		ret = devm_pm_opp_of_add_table(dev);
+		if (ret && ret != -ENODEV)
+			return ret;
+	}
+
 	if (!res->vcodec_pmdomains)
 		return 0;
 
@@ -449,6 +469,9 @@ static int core_power_v1(struct venus_core *core, int on)
 			vcodec_domains_set_hw(core, false);
 			vcodec_clks_disable(core, core->vcodec_clks);
 		}
+		if (core->opp_pmdomain)
+			dev_pm_opp_set_rate(core->dev, 0);
+
 		core_clks_disable(core);
 		vcodec_domains_disable(core);
 	}
