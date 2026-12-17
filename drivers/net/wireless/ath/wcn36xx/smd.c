@@ -572,14 +572,29 @@ out:	return ret;
 static int wcn36xx_smd_start_rsp(struct wcn36xx *wcn, void *buf, size_t len)
 {
 	struct wcn36xx_hal_mac_start_rsp_msg *rsp;
+	size_t min_status_len = sizeof(rsp->header) +
+				sizeof(rsp->start_rsp_params.status);
 
-	if (len < sizeof(*rsp))
+	if (len < sizeof(*rsp)) {
+		if (len >= min_status_len) {
+			rsp = buf;
+			wcn36xx_err("hal_start short response: len=%zu expected=%zu status=%u\n",
+				    len, sizeof(*rsp),
+				    rsp->start_rsp_params.status);
+		} else {
+			wcn36xx_err("hal_start short response: len=%zu expected=%zu\n",
+				    len, sizeof(*rsp));
+		}
 		return -EIO;
+	}
 
 	rsp = buf;
 
-	if (WCN36XX_FW_MSG_RESULT_SUCCESS != rsp->start_rsp_params.status)
+	if (WCN36XX_FW_MSG_RESULT_SUCCESS != rsp->start_rsp_params.status) {
+		wcn36xx_err("hal_start failed with fw status=%u\n",
+			    rsp->start_rsp_params.status);
 		return -EIO;
+	}
 
 	memcpy(wcn->crm_version, rsp->start_rsp_params.crm_version,
 	       WCN36XX_HAL_VERSION_LENGTH);
