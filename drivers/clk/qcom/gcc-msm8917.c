@@ -3448,6 +3448,16 @@ static struct gdsc oxili_gx_gdsc = {
 	.flags = CLAMP_IO,
 };
 
+static struct gdsc oxili_cx_gdsc = {
+	.gdscr = 0x59044,
+	.cxcs = (unsigned int []){ 0x59020 },
+	.cxc_count = 1,
+	.pd = {
+		.name = "oxili_cx_gdsc",
+	},
+	.pwrsts = PWRSTS_OFF_ON,
+};
+
 static struct gdsc oxili_gx_gdsc_msm8937 = {
 	.gdscr = 0x5901c,
 	.clamp_io_ctrl = 0x5b00c,
@@ -3459,16 +3469,6 @@ static struct gdsc oxili_gx_gdsc_msm8937 = {
 	.parent = &oxili_cx_gdsc.pd,
 	.pwrsts = PWRSTS_OFF_ON,
 	.flags = CLAMP_IO,
-};
-
-static struct gdsc oxili_cx_gdsc = {
-	.gdscr = 0x59044,
-	.cxcs = (unsigned int []){ 0x59020 },
-	.cxc_count = 1,
-	.pd = {
-		.name = "oxili_cx_gdsc",
-	},
-	.pwrsts = PWRSTS_OFF_ON,
 };
 
 static struct gdsc cpp_gdsc = {
