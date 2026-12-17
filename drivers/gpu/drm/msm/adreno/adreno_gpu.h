@@ -71,6 +71,7 @@ enum adreno_family {
 #define ADRENO_CHIPID_FMT "08x"
 #define ADRENO_CHIPID_ARGS(_c) (_c)
 
+struct dev_pm_domain_list;
 struct adreno_gpu;
 
 struct adreno_gpu_funcs {
@@ -249,6 +250,7 @@ struct adreno_gpu {
 	 * code (a3xx_gpu.c) and stored in this common location.
 	 */
 	const unsigned int *reg_offsets;
+	struct dev_pm_domain_list *pd_list;
 	bool gmu_is_wrapper;
 
 	bool has_ray_tracing;

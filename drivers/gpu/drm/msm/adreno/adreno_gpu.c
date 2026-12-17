@@ -10,7 +10,9 @@
 #include <linux/interconnect.h>
 #include <linux/firmware/qcom/qcom_scm.h>
 #include <linux/kernel.h>
+#include <linux/of.h>
 #include <linux/of_reserved_mem.h>
+#include <linux/pm_domain.h>
 #include <linux/pm_opp.h>
 #include <linux/slab.h>
 #include <linux/soc/qcom/mdt_loader.h>
@@ -1183,6 +1185,42 @@ int adreno_read_speedbin(struct device *dev, u32 *speedbin)
 	return nvmem_cell_read_variable_le_u32(dev, "speed_bin", speedbin);
 }
 
+static int adreno_attach_pwr_domains(struct device *dev,
+				     struct adreno_gpu *adreno_gpu)
+{
+	int num_pds, cx_idx, ret;
+
+	if (dev->pm_domain || adreno_has_gmu_wrapper(adreno_gpu) ||
+	    adreno_has_rgmu(adreno_gpu) ||
+	    adreno_gpu->info->family >= ADRENO_6XX_GEN1)
+		return 0;
+
+	num_pds = of_count_phandle_with_args(dev->of_node, "power-domains",
+					     "#power-domain-cells");
+	if (num_pds <= 1)
+		return 0;
+
+	ret = devm_pm_domain_attach_list(dev, NULL, &adreno_gpu->pd_list);
+	if (ret < 0)
+		return ret;
+
+	if (!dev_pm_opp_of_has_required_opp(dev))
+		return 0;
+
+	cx_idx = of_property_match_string(dev->of_node,
+					  "power-domain-names", "cx");
+	if (cx_idx < 0)
+		cx_idx = 0;
+
+	if (cx_idx >= adreno_gpu->pd_list->num_pds)
+		return -EINVAL;
+
+	return devm_pm_opp_set_config(dev, &(struct dev_pm_opp_config){
+		.required_dev = adreno_gpu->pd_list->pd_devs[cx_idx],
+		.required_dev_index = 0,
+	});
+}
+
 int adreno_gpu_init(struct drm_device *drm, struct platform_device *pdev,
 		struct adreno_gpu *adreno_gpu,
 		const struct adreno_gpu_funcs *funcs, int nr_rings)
@@ -1228,6 +1266,10 @@ int adreno_gpu_init(struct drm_device *drm, struct platform_device *pdev,
 	adreno_gpu_config.ioname = "kgsl_3d0_reg_memory";
 
 	adreno_gpu_config.nr_rings = nr_rings;
+
+	ret = adreno_attach_pwr_domains(dev, adreno_gpu);
+	if (ret)
+		return ret;
 
 	ret = adreno_get_pwrlevels(dev, gpu);
 	if (ret)
