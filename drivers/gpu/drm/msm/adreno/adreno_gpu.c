@@ -1185,6 +1185,25 @@ int adreno_read_speedbin(struct device *dev, u32 *speedbin)
 	return nvmem_cell_read_variable_le_u32(dev, "speed_bin", speedbin);
 }
 
+static bool adreno_has_required_opp(struct device *dev)
+{
+	struct device_node *opp_table_np, *opp_np;
+	bool has_req = false;
+
+	opp_table_np = dev_pm_opp_of_get_opp_desc_node(dev);
+	if (!opp_table_np)
+		return false;
+
+	opp_np = of_get_next_available_child(opp_table_np, NULL);
+	if (opp_np) {
+		has_req = of_property_present(opp_np, "required-opps");
+		of_node_put(opp_np);
+	}
+	of_node_put(opp_table_np);
+
+	return has_req;
+}
+
 static int adreno_attach_pwr_domains(struct device *dev,
 				     struct adreno_gpu *adreno_gpu)
 {
@@ -1204,7 +1223,7 @@ static int adreno_attach_pwr_domains(struct device *dev,
 	if (ret < 0)
 		return ret;
 
-	if (!dev_pm_opp_of_has_required_opp(dev))
+	if (!adreno_has_required_opp(dev))
 		return 0;
 
 	cx_idx = of_property_match_string(dev->of_node,
