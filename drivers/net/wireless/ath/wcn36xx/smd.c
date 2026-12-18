@@ -17,9 +17,10 @@
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 
 #include <linux/bitfield.h>
+#include <linux/bitops.h>
 #include <linux/etherdevice.h>
 #include <linux/firmware.h>
-#include <linux/bitops.h>
+#include <linux/of.h>
 #include <linux/rpmsg.h>
 #include "smd.h"
 #include "firmware.h"
@@ -653,8 +654,18 @@ int wcn36xx_smd_start(struct wcn36xx *wcn)
 	}
 
 	for (i = 0; i < cfg_elements; i++) {
-		ret = put_cfg_tlv_u32(wcn, &len, cfg_vals[i].cfg_id,
-				      cfg_vals[i].value);
+		u32 val = cfg_vals[i].value;
+
+		/*
+		 * Closed-loop TX power control on Lenovo K6 Note (WCN3620)
+		 * corrupts 64-QAM (MCS 5-7) frames and causes severe packet
+		 * loss; keep open-loop TX power control without closed-loop.
+		 */
+		if (cfg_vals[i].cfg_id == WCN36XX_HAL_CFG_ENABLE_CLOSE_LOOP &&
+		    of_machine_is_compatible("lenovo,karatep"))
+			val = 0;
+
+		ret = put_cfg_tlv_u32(wcn, &len, cfg_vals[i].cfg_id, val);
 		if (ret)
 			goto out;
 	}
