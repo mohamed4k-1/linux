@@ -159,6 +159,9 @@
 
 		touchscreen-size-x = <1080>;
 		touchscreen-size-y = <1920>;
+		edt,button-map = <KEY_APPSELECT KEY_HOME KEY_BACK>;
+		edt,button-y-coord = <2040>;
+		edt,button-x-coords = <200 500 800>;
 	};
 };
 

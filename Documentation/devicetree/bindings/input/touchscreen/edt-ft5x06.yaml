@@ -65,6 +65,22 @@ properties:
 
   wakeup-source: true
 
+  edt,button-map:
+    description: Linux key codes for capacitive buttons reported by the panel.
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 1
+    maxItems: 8
+
+  edt,button-x-coords:
+    description: X coordinates of the capacitive buttons, in panel coordinates.
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 1
+    maxItems: 8
+
+  edt,button-y-coord:
+    description: Y coordinate of the capacitive button row, in panel coordinates.
+    $ref: /schemas/types.yaml#/definitions/uint32
+
   vcc-supply: true
   iovcc-supply: true
 
@@ -110,6 +126,17 @@ properties:
     maximum: 255
 
   interrupt-controller: true
+
+dependentRequired:
+  edt,button-map:
+    - edt,button-x-coords
+    - edt,button-y-coord
+  edt,button-x-coords:
+    - edt,button-map
+    - edt,button-y-coord
+  edt,button-y-coord:
+    - edt,button-map
+    - edt,button-x-coords
 
 unevaluatedProperties: false
 
