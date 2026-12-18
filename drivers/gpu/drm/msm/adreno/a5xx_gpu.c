@@ -692,12 +692,26 @@ static int a5xx_zap_shader_init(struct msm_gpu *gpu)
 	  A5XX_RBBM_INT_0_MASK_UCHE_OOB_ACCESS | \
 	  A5XX_RBBM_INT_0_MASK_GPMU_VOLTAGE_DROOP)
 
+static void a5xx_sw_reset(struct msm_gpu *gpu)
+{
+	gpu_write(gpu, REG_A5XX_RBBM_SW_RESET_CMD, 1);
+	gpu_read(gpu, REG_A5XX_RBBM_SW_RESET_CMD);
+	gpu_write(gpu, REG_A5XX_RBBM_SW_RESET_CMD, 0);
+}
+
 static int a5xx_hw_init(struct msm_gpu *gpu)
 {
 	struct adreno_gpu *adreno_gpu = to_adreno_gpu(gpu);
 	struct a5xx_gpu *a5xx_gpu = to_a5xx_gpu(adreno_gpu);
 	u32 hbb;
-	int ret;
+	int ret, i;
+
+	/* Reset RBBM/CP state in case GX GDSC did not power-collapse */
+	a5xx_sw_reset(gpu);
+
+	if (a5xx_gpu->has_whereami)
+		for (i = 0; i < gpu->nr_rings; i++)
+			a5xx_gpu->shadow[i] = 0;
 
 	gpu_write(gpu, REG_A5XX_VBIF_ROUND_ROBIN_QOS_ARB, 0x00000003);
 
@@ -1026,9 +1040,7 @@ static void a5xx_recover(struct msm_gpu *gpu)
 	if (hang_debug)
 		a5xx_dump(gpu);
 
-	gpu_write(gpu, REG_A5XX_RBBM_SW_RESET_CMD, 1);
-	gpu_read(gpu, REG_A5XX_RBBM_SW_RESET_CMD);
-	gpu_write(gpu, REG_A5XX_RBBM_SW_RESET_CMD, 0);
+	a5xx_sw_reset(gpu);
 	adreno_recover(gpu);
 }
 
