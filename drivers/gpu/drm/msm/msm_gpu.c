@@ -478,13 +478,28 @@ static void recover_worker(struct kthread_work *work)
 	DRM_DEV_ERROR(dev->dev, "%s: hangcheck recover!\n", gpu->name);
 
 	submit = find_submit(cur_ring, cur_ring->memptrs->fence + 1);
+	if (!submit) {
+		unsigned long flags;
+
+		spin_lock_irqsave(&cur_ring->submit_lock, flags);
+		submit = list_first_entry_or_null(&cur_ring->submits,
+				struct msm_gem_submit, node);
+		spin_unlock_irqrestore(&cur_ring->submit_lock, flags);
+	}
 
 	/*
 	 * If the submit retired while we were waiting for the worker to run,
-	 * or waiting to acquire the gpu lock, then nothing more to do.
+	 * or waiting to acquire the gpu lock, then nothing more to do unless
+	 * hardware init itself is wedged.
 	 */
-	if (!submit)
+	if (!submit) {
+		if (gpu->needs_hw_init) {
+			pm_runtime_get_sync(&gpu->pdev->dev);
+			gpu->funcs->recover(gpu);
+			pm_runtime_put(&gpu->pdev->dev);
+		}
 		goto out_unlock;
+	}
 
 	/* Increment the fault counts */
 	submit->queue->faults++;
