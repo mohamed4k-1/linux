@@ -76,6 +76,9 @@
 
 #define EDT_DEFAULT_NUM_X		1024
 #define EDT_DEFAULT_NUM_Y		1024
+#define EDT_MAX_BUTTONS		8
+#define EDT_BUTTON_Y_TOLERANCE	100
+#define EDT_BUTTON_X_TOLERANCE	150
 
 #define M06_REG_CMD(factory) ((factory) ? 0xf3 : 0xfc)
 #define M06_REG_ADDR(factory, addr) ((factory) ? (addr) & 0x7f : (addr) & 0x3f)
@@ -109,6 +112,11 @@ struct edt_ft5x06_ts_data {
 	struct i2c_client *client;
 	struct input_dev *input;
 	struct touchscreen_properties prop;
+	unsigned int button_keycodes[EDT_MAX_BUTTONS];
+	unsigned int button_x_coords[EDT_MAX_BUTTONS];
+	unsigned int button_y_coord;
+	unsigned int button_count;
+	unsigned int *button_slot_keycodes;
 	u16 num_x;
 	u16 num_y;
 	struct regulator *vcc;
@@ -295,12 +303,84 @@ static const struct regmap_config edt_M06_i2c_regmap_config = {
 	.write = edt_M06_i2c_write,
 };
 
+static int edt_ft5x06_parse_buttons(struct edt_ft5x06_ts_data *tsdata)
+{
+	struct device *dev = &tsdata->client->dev;
+	u32 keycodes[EDT_MAX_BUTTONS];
+	u32 x_coords[EDT_MAX_BUTTONS];
+	int count, x_count, i, error;
+
+	count = device_property_count_u32(dev, "edt,button-map");
+	if (count < 0)
+		return device_property_present(dev, "edt,button-map") ? count : 0;
+	if (count == 0 || count > EDT_MAX_BUTTONS)
+		return -EINVAL;
+
+	x_count = device_property_count_u32(dev, "edt,button-x-coords");
+	if (x_count != count)
+		return -EINVAL;
+
+	error = device_property_read_u32_array(dev, "edt,button-map",
+					       keycodes, count);
+	if (error)
+		return error;
+	error = device_property_read_u32_array(dev, "edt,button-x-coords",
+					       x_coords, count);
+	if (error)
+		return error;
+	error = device_property_read_u32(dev, "edt,button-y-coord",
+					 &tsdata->button_y_coord);
+	if (error)
+		return error;
+	if (tsdata->button_y_coord <= EDT_BUTTON_Y_TOLERANCE)
+		return -EINVAL;
+
+	for (i = 0; i < count; i++) {
+		if (!keycodes[i] || keycodes[i] > KEY_MAX ||
+		    x_coords[i] > input_abs_get_max(tsdata->input,
+						 ABS_MT_POSITION_X))
+			return -EINVAL;
+		tsdata->button_keycodes[i] = keycodes[i];
+		tsdata->button_x_coords[i] = x_coords[i];
+		input_set_capability(tsdata->input, EV_KEY, keycodes[i]);
+	}
+	tsdata->button_count = count;
+
+	return 0;
+}
+
+static unsigned int edt_ft5x06_button_code_at(struct edt_ft5x06_ts_data *tsdata,
+					      int x, int y)
+{
+	unsigned int i, nearest = 0;
+	int nearest_distance = INT_MAX;
+
+	if (!tsdata->button_count ||
+	    y < (int) tsdata->button_y_coord - EDT_BUTTON_Y_TOLERANCE)
+		return 0;
+
+	for (i = 0; i < tsdata->button_count; i++) {
+		int distance = abs(x - (int) tsdata->button_x_coords[i]);
+
+		if (distance < nearest_distance) {
+			nearest = i;
+			nearest_distance = distance;
+		}
+	}
+
+	if (nearest_distance > EDT_BUTTON_X_TOLERANCE)
+		return 0;
+
+	return tsdata->button_keycodes[nearest];
+}
+
 static irqreturn_t edt_ft5x06_ts_isr(int irq, void *dev_id)
 {
 	struct edt_ft5x06_ts_data *tsdata = dev_id;
 	struct device *dev = &tsdata->client->dev;
 	u8 rdbuf[63];
 	int i, type, x, y, id;
+	unsigned int button_code, old_button_code;
 	int error;
 
 	memset(rdbuf, 0, sizeof(rdbuf));
@@ -320,10 +400,6 @@ static irqreturn_t edt_ft5x06_ts_isr(int irq, void *dev_id)
 		if (type == TOUCH_EVENT_RESERVED)
 			continue;
 
-		/* M06 sometimes sends bogus coordinates in TOUCH_DOWN */
-		if (tsdata->version == EDT_M06 && type == TOUCH_EVENT_DOWN)
-			continue;
-
 		x = get_unaligned_be16(buf) & 0x0fff;
 		y = get_unaligned_be16(buf + 2) & 0x0fff;
 		/* The FT5x26 send the y coordinate first */
@@ -331,8 +407,34 @@ static irqreturn_t edt_ft5x06_ts_isr(int irq, void *dev_id)
 			swap(x, y);
 
 		id = (buf[2] >> 4) & 0x0f;
+		if (id >= tsdata->max_support_points)
+			continue;
 
+		button_code = type == TOUCH_EVENT_UP ? 0 :
+			edt_ft5x06_button_code_at(tsdata, x, y);
+
+		/* M06 can send bogus coordinates on screen-touch DOWN events. */
+		if (tsdata->version == EDT_M06 && type == TOUCH_EVENT_DOWN &&
+		    !button_code)
+			continue;
+
+		old_button_code = tsdata->button_slot_keycodes ?
+			tsdata->button_slot_keycodes[id] : 0;
 		input_mt_slot(tsdata->input, id);
+		if (old_button_code != button_code) {
+			if (old_button_code)
+				input_report_key(tsdata->input, old_button_code, 0);
+			if (button_code)
+				input_report_key(tsdata->input, button_code, 1);
+			if (tsdata->button_slot_keycodes)
+				tsdata->button_slot_keycodes[id] = button_code;
+		}
+
+		if (button_code) {
+			input_mt_report_slot_state(tsdata->input, MT_TOOL_FINGER, false);
+			continue;
+		}
+
 		if (input_mt_report_slot_state(tsdata->input, MT_TOOL_FINGER,
 					       type != TOUCH_EVENT_UP))
 			touchscreen_report_pos(tsdata->input, &tsdata->prop,
@@ -1299,11 +1401,26 @@ static int edt_ft5x06_ts_probe(struct i2c_client *client)
 
 	touchscreen_parse_properties(input, true, &tsdata->prop);
 
+	error = edt_ft5x06_parse_buttons(tsdata);
+	if (error) {
+		dev_err(&client->dev, "Invalid touch-key configuration: %d\n", error);
+		return error;
+	}
+
 	error = input_mt_init_slots(input, tsdata->max_support_points,
 				    INPUT_MT_DIRECT);
 	if (error) {
 		dev_err(&client->dev, "Unable to init MT slots.\n");
 		return error;
+	}
+
+	if (tsdata->button_count) {
+		tsdata->button_slot_keycodes = devm_kcalloc(&client->dev,
+				tsdata->max_support_points,
+				sizeof(*tsdata->button_slot_keycodes),
+				GFP_KERNEL);
+		if (!tsdata->button_slot_keycodes)
+			return -ENOMEM;
 	}
 
 	irq_flags = irq_get_trigger_type(client->irq);
