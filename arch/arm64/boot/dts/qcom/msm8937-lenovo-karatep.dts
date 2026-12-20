@@ -277,7 +277,7 @@
 		aux-supply = <&pm8937_l17>;
 
 		orientation = <1>;
-		rotation = <90>;
+		rotation = <270>;
 
 		port {
 			rear_cam_ep: endpoint {
@@ -305,7 +305,7 @@
 		VDDL-supply = <&pm8937_l23>;
 
 		orientation = <0>;
-		rotation = <270>;
+		rotation = <90>;
 
 		port {
 			front_cam_ep: endpoint {
