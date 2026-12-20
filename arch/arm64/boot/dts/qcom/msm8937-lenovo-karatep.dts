@@ -278,6 +278,7 @@
 
 		orientation = <1>;
 		rotation = <270>;
+		lens-focus = <&dw9767_vcm>;
 
 		port {
 			rear_cam_ep: endpoint {
@@ -285,6 +286,16 @@
 				remote-endpoint = <&csiphy0_ep>;
 			};
 		};
+	};
+
+	dw9767_vcm: lens@c {
+		compatible = "dongwoon,dw9768";
+		reg = <0x0c>;
+		vin-supply = <&pm8937_l6>;
+		vdd-supply = <&pm8937_l17>;
+		dongwoon,aac-mode = <0>;
+		dongwoon,clock-presc = <5>;
+		dongwoon,aac-timing = <1>;
 	};
 
 	camera-sensor@10 {
