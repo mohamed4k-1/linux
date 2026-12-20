@@ -122,6 +122,19 @@
 		pinctrl-names = "default";
 	};
 
+	cam_vana_rear: regulator-cam-vana-rear {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_vana_rear";
+		regulator-min-microvolt = <2800000>;
+		regulator-max-microvolt = <2800000>;
+		gpio = <&tlmm 126 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <2000>;
+		vin-supply = <&pm8937_l22>;
+		pinctrl-0 = <&cam_vana_rear_default>;
+		pinctrl-names = "default";
+	};
+
 	vph_pwr: vph-pwr-regulator {
 		compatible = "regulator-fixed";
 		regulator-name = "vph_pwr";
@@ -187,6 +200,16 @@
 	status = "okay";
 
 	ports {
+		port@0 {
+			reg = <0>;
+
+			csiphy0_ep: endpoint {
+				clock-lanes = <7>;
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&rear_cam_ep>;
+			};
+		};
+
 		port@1 {
 			reg = <1>;
 
@@ -207,6 +230,36 @@
 };
 
 &cci_i2c0 {
+	camera-sensor@2d {
+		compatible = "samsung,s5k3p3sx";
+		reg = <0x2d>;
+
+		clocks = <&gcc GCC_CAMSS_MCLK0_CLK>;
+		clock-frequency = <24000000>;
+		assigned-clocks = <&gcc GCC_CAMSS_MCLK0_CLK>;
+		assigned-clock-rates = <24000000>;
+
+		pinctrl-0 = <&cam_sensor_rear_default>, <&camss_mclk0_default>;
+		pinctrl-names = "default";
+
+		reset-gpios = <&tlmm 35 GPIO_ACTIVE_LOW>;
+
+		avdd-supply = <&cam_vana_rear>;
+		dvdd-supply = <&pm8937_l23>;
+		vio-supply = <&pm8937_l6>;
+		aux-supply = <&pm8937_l17>;
+
+		orientation = <1>;
+		rotation = <90>;
+
+		port {
+			rear_cam_ep: endpoint {
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&csiphy0_ep>;
+			};
+		};
+	};
+
 	camera-sensor@10 {
 		compatible = "sony,imx219";
 		reg = <0x10>;
@@ -554,6 +607,20 @@
 
 	cam_vana_front_default: cam-vana-front-default-state {
 		pins = "gpio125";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_sensor_rear_default: cam-sensor-rear-default-state {
+		pins = "gpio35";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_vana_rear_default: cam-vana-rear-default-state {
+		pins = "gpio126";
 		function = "gpio";
 		drive-strength = <2>;
 		bias-disable;
