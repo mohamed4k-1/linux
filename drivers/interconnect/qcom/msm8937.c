@@ -1220,6 +1220,7 @@ static const struct qcom_icc_desc msm8937_bimc = {
 	.bus_clk_desc = &bimc_clk,
 	.regmap_cfg = &msm8937_bimc_regmap_config,
 	.qos_offset = 0x8000,
+	.keep_alive = true,
 	.ab_coeff = 154,
 };
 
@@ -1341,6 +1342,7 @@ static const struct qcom_icc_desc msm8937_snoc = {
 	.bus_clk_desc = &bus_1_clk,
 	.regmap_cfg = &msm8937_snoc_regmap_config,
 	.qos_offset = 0x7000,
+	.keep_alive = true,
 };
 
 static const struct qcom_icc_desc msm8940_snoc = {
@@ -1371,6 +1373,7 @@ static const struct qcom_icc_desc msm8937_snoc_mm = {
 	.bus_clk_desc = &bus_2_clk,
 	.regmap_cfg = &msm8937_snoc_regmap_config,
 	.qos_offset = 0x7000,
+	.keep_alive = true,
 	.ab_coeff = 154,
 };
 
